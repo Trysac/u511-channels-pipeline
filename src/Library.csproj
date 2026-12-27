@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.ChannelsPipeline</AssemblyName>
+    <RootNamespace>Trysac.ChannelsPipeline</RootNamespace>
+    <PackageId>Trysac.ChannelsPipeline</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Typed processing pipelines over System.Threading.Channels with parallel stages, backpressure, ordered output, errors and metrics</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u511-channels-pipeline</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u511-channels-pipeline</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
