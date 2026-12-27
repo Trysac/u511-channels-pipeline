@@ -1,49 +1,66 @@
-# channels-pipeline
+# Trysac.ChannelsPipeline
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u511-channels-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u511-channels-pipeline/actions/workflows/ci.yml)
-
-Typed processing pipelines over System.Threading.Channels with parallel stages, backpressure, ordered output, errors and metrics
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Typed processing pipelines over `System.Threading.Channels` with parallel stages, backpressure, ordered output, error propagation and metrics. Closing channels in order, passing errors on and not losing items on cancellation is handled once by the library; you write only the stages.
 
 ## Install
 
-NuGet package `Trysac.ChannelsPipeline`. Until it is published to nuget.org, build it from a release
-tag with `dotnet pack src/Library.csproj`, then reference the package:
+The package is not published on NuGet. Reference the project from a clone of this repository:
 
-```xml
-<PackageReference Include="Trysac.ChannelsPipeline" Version="0.1.0" />
 ```
-
-Requires .NET 10 or newer. No dependencies outside the base class library.
+dotnet add reference path/to/u511-channels-pipeline/src/Library.csproj
+```
 
 ## Usage
 
 ```csharp
 using Trysac.ChannelsPipeline;
 
-// Normalize trims surrounding whitespace and lower-cases the text.
-var name = Text.Normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.Normalize("   "); // throws BlankInputException ("input is blank")
+var result = await Pipeline.From(new[] { 1, 2, 3 })
+    .Transform(x => x * 2, degree: 4)
+    .RunAsync();
+Console.WriteLine(string.Join(", ", result)); // 2, 4, 6
 ```
 
-## Documentation
+## Public API
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+- `Pipeline.From(source)` starts a pipeline from an `IEnumerable<T>` or `IAsyncEnumerable<T>`.
+- `Transform` / `TransformAsync` add a stage with `StageOptions`: `name`, `degree`, `capacity` (items waiting in front of the stage), `ordered`, `onError` (`ErrorMode.Fail` or `ErrorMode.Skip`).
+- `Skipped(handler)` receives the items dropped by `ErrorMode.Skip`.
+- `Batch(size, maxWait, timeProvider)` groups items by size or elapsed time.
+- `Broadcast(branch1, branch2, ...)` sends each item to every branch; a slow branch holds back the source.
+- `RunAsync`, `ForEachAsync` and `ToAsyncEnumerable` consume the output.
+- `PipelineMetrics` publishes `Processed`, `Failed`, `Waiting` and `Busy` per stage through `System.Diagnostics.Metrics` (meter `Trysac.ChannelsPipeline`); dispose it when finished.
+
+### Errors
+
+- A failing stage throws `PipelineException` with `Code`, `StageName`, `Item` and `InnerException`.
+- A pipeline runs once; a second run throws `InvalidOperationException` (`the pipeline already ran`).
+- When a terminal call returns or throws, every stage task has ended.
+- Cancellation throws `OperationCanceledException` with the caller's token.
+
+### Limits
+
+- Bounded channels: a stage asks its source only when it has room, so a stalled consumer bounds the number of pulled items to `capacity + degree + 1`.
+- Ordered output with `degree` above 1 keeps at most `degree` items in flight.
+
+## Why not System.Threading.Channels alone
+
+Raw channels leave the caller to close writers in the right order, forward failures to every consumer and avoid losing items on cancellation. This library implements those steps once and exposes stages instead.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+```bash
+dotnet restore Library.sln --locked-mode
+dotnet test Library.sln
+dotnet run --project scripts/Check --
+```
+
+The last command runs every gate that the pull request runs.
+
+## Security
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and the limits of the library.
 
 ## License
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+MIT.
