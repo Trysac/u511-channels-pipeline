@@ -47,6 +47,16 @@ Console.WriteLine(string.Join(", ", result)); // 2, 4, 6
 
 Raw channels leave the caller to close writers in the right order, forward failures to every consumer and avoid losing items on cancellation. This library implements those steps once and exposes stages instead.
 
+## How to verify
+
+```bash
+dotnet restore Library.sln --locked-mode
+dotnet test Library.sln
+dotnet run --project scripts/Check --
+```
+
+The last command runs every gate that the pull request runs.
+
 ## Security
 
 See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and the limits of the library.
