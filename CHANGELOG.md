@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Typed channel pipelines: `Pipeline.From`, parallel `Transform` stages with backpressure, ordered output, `ErrorMode.Skip`, `Batch`, `Broadcast`, `PipelineException` and per-stage `PipelineMetrics`.
 - Initial project structure from the factory utility template.
